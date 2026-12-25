@@ -1,0 +1,9 @@
+##fileformat=VCFv4.2
+##contig=<ID=chr_synthetic,length=20>
+##INFO=<ID=GENE,Number=1,Type=String,Description="Gene symbol">
+##INFO=<ID=FUNC,Number=1,Type=String,Description="LOF or normal">
+##INFO=<ID=COPIES,Number=1,Type=Integer,Description="Copies of the allele carried (synthetic)">
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO
+chr_synthetic	5	.	A	G	.	PASS	GENE=CYP2D6;FUNC=LOF;COPIES=2
+chr_synthetic	13	.	G	A	.	PASS	GENE=CYP2D6;FUNC=normal;COPIES=1
+chr_synthetic	17	.	A	C	.	PASS	GENE=CYP2C19;FUNC=LOF;COPIES=1
