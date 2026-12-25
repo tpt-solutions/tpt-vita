@@ -13,7 +13,7 @@ fn model(activity: f64) -> LinearModel {
         activity,
         conversion: 0.5,
         efficacy_gain: 0.5,
-        toxicity_gain: 0.001,
+        herg_gain: 0.001,
         dose: Interval::new(0.9, 1.1).unwrap(),
         initial_metabolite: Interval::new(0.0, 0.0).unwrap(),
     }
@@ -45,11 +45,11 @@ fn poor_metabolizer_yields_a_counterexample_trace() {
     // One line per time step 0..=24, plus the final efficacy/toxicity line.
     assert_eq!(trace.steps.len(), 26);
     let last = trace.steps.last().unwrap();
-    assert!(last.description.contains("toxicity"));
+    assert!(last.description.contains("hERG blockade"));
     // Toxicity must actually exceed the bound at the end of the replayed witness.
     let tox: f64 = last
         .description
-        .split("toxicity ")
+        .split("hERG blockade ")
         .nth(1)
         .unwrap()
         .split(' ')

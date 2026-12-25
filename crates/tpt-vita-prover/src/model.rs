@@ -27,7 +27,7 @@ impl Interval {
 /// d_0 = 0,            d_{t+1} = (1 - elimination) * d_t + u_t
 /// m_0 in initial,     m_{t+1} = (1 - clearance * activity) * m_t + conversion * elimination * d_t
 /// Efficacy  = efficacy_gain  * d_T
-/// Toxicity  = toxicity_gain  * m_T
+/// Toxicity  = hERG blockade = herg_gain * m_T  (metabolite Y blocks the hERG channel)
 /// ```
 ///
 /// `activity` is the enzyme activity from the twin (see
@@ -43,7 +43,7 @@ pub struct LinearModel {
     pub activity: f64,
     pub conversion: f64,
     pub efficacy_gain: f64,
-    pub toxicity_gain: f64,
+    pub herg_gain: f64,
     pub dose: Interval,
     pub initial_metabolite: Interval,
 }
@@ -64,7 +64,7 @@ impl LinearModel {
                 return Err(ProverError::OutOfUnitRange(v));
             }
         }
-        for v in [self.efficacy_gain, self.toxicity_gain] {
+        for v in [self.efficacy_gain, self.herg_gain] {
             if !v.is_finite() || v < 0.0 {
                 return Err(ProverError::OutOfUnitRange(v));
             }

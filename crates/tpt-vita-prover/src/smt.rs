@@ -65,7 +65,7 @@ pub fn prove_linear(
 
     // Efficacy and toxicity at the final step.
     let efficacy = &drug[n] * rat(model.efficacy_gain)?;
-    let toxicity = &met[n] * rat(model.toxicity_gain)?;
+    let toxicity = &met[n] * rat(model.herg_gain)?;
     let min_eff = rat(theorem.min_efficacy)?;
     let max_tox = rat(theorem.max_toxicity)?;
     let theorem_holds = Bool::and(&[efficacy.gt(&min_eff), toxicity.lt(&max_tox)]);
@@ -100,17 +100,19 @@ pub fn prove_linear(
                 .map(|t| TraceStep {
                     time_hours: t as f64,
                     description: format!(
-                        "drug {:.4}, metabolite {:.4}",
-                        drug_levels[t], met_levels[t]
+                        "drug {:.4}, metabolite Y {:.4}, hERG blockade {:.4}",
+                        drug_levels[t],
+                        met_levels[t],
+                        model.herg_gain * met_levels[t]
                     ),
                 })
                 .collect();
             let efficacy_value = model.efficacy_gain * drug_levels[n];
-            let toxicity_value = model.toxicity_gain * met_levels[n];
+            let toxicity_value = model.herg_gain * met_levels[n];
             steps.push(TraceStep {
                 time_hours: n as f64,
                 description: format!(
-                    "efficacy {efficacy_value:.4} (need > {}), toxicity {toxicity_value:.4} (need < {})",
+                    "efficacy {efficacy_value:.4} (need > {}), hERG blockade {toxicity_value:.4} = toxicity (need < {})",
                     theorem.min_efficacy, theorem.max_toxicity
                 ),
             });
