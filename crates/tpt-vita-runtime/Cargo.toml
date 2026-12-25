@@ -1,0 +1,31 @@
+[package]
+name = "tpt-vita-runtime"
+description = "tpt-vita command-line entry point (ontology load, twin compile)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "tpt-vita"
+path = "src/main.rs"
+
+[dependencies]
+tpt-vita-core.workspace = true
+tpt-vita-ontology.workspace = true
+tpt-vita-twin.workspace = true
+tpt-vita-prover.workspace = true
+tpt-vita-causal.workspace = true
+tpt-vita-bridge.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+clap = { version = "4.5.61", features = ["derive"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net"] }
+hyper = { version = "1", features = ["server", "http1"] }
+hyper-util = { version = "0.1", features = ["tokio"] }
+http-body-util = "0.1"
+bytes = "1"
+
