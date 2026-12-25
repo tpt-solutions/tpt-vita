@@ -80,14 +80,14 @@ Source spec: [spec.txt](spec.txt) (v0.5.0)
 - [x] Write the bounded Markov-chain checker in pure Rust (replaces Storm) (`dtmc.rs`: bounded reachability by value iteration, tested against a closed form)
 - [x] Check the theorem `Efficacy > 0.85 AND Toxicity < 0.01` on the test models (normal metabolizer: proven; poor metabolizer: refuted. Checked against an independent Python simulation.)
 - [x] Return `ProofCertificate` on success
-- [x] Return `CounterexampleTrace` on failure (e.g., CYP2D6 accumulation and hERG blockade) (the trace shows metabolite accumulation; hERG blockade is modelled as a linear toxicity gain, not separately)
+- [x] Return `CounterexampleTrace` on failure (e.g., CYP2D6 accumulation and hERG blockade) (each trace step reports the metabolite Y level and the hERG blockade it causes; toxicity is hERG blockade)
 - [x] Choose a signing crate for `ProofCertificate`. **ed25519-dalek 3.x** (BSD-3-Clause, verified by cargo-deny)
 
 ### tpt-vita-causal
 
 - [x] Use `petgraph` (elected MIT). Version 0.7, not 0.8 (see Decisions)
 - [x] Implement a causal graph type
-- [x] Implement do-calculus interventions (the `do(X)` graph surgery only. Rules 1-3 of do-calculus are not implemented.)
+- [x] Implement do-calculus interventions (`do(X)` graph surgery, d-separation, and do-calculus rules 1-3 as graph conditions in `calculus.rs`, with tests. The rules say when a query can be rewritten, but the crate does not estimate probabilities from data.)
 - [x] Check for confounding variables (common causes of exposure and outcome, not descendants of the exposure)
 
 ### tpt-vita-bridge
@@ -96,7 +96,7 @@ Source spec: [spec.txt](spec.txt) (v0.5.0)
 - [x] Parse SMILES strings into molecular graphs (organic subset, bracket atoms, branches, ring closures, `.`. Stereochemistry is parsed and ignored.)
 - [x] Parse amino acid sequences (20 standard residues, one-letter code)
 - [x] Parse dosage vectors
-- [x] Map AI outputs to prover input types (the dosage range becomes the dose interval. The molecule and sequence are validated but not yet mapped to pharmacological gains.)
+- [x] Map AI outputs to prover input types (the dosage range becomes the dose interval. Each hypothesis carries its own `pharmacology` profile, which sets the gains. The molecule and sequence are validated and reported but do not yet determine the gains; that needs a validated structure-activity model.)
 
 ### HTTP API (replaces gRPC)
 
@@ -116,5 +116,8 @@ Source spec: [spec.txt](spec.txt) (v0.5.0)
 - [x] Which signing crate for `ProofCertificate`? (Prover phase) Answered: ed25519-dalek 3.x.
 - [ ] Clinical disclaimer and regulatory status: deferred, per your answer
 - [ ] Accept the two quick-xml advisory exceptions in `deny.toml`? (Currently accepted, pending your confirmation.)
+- [ ] Replace the placeholder pharmacology defaults with values from a cited source. The defaults in `PharmacologyProfile` are still placeholders. Callers can now override them per request (`pharmacology` field, or `--pharmacology` on the CLI).
+- [ ] Choose the source for real Gene Ontology and Reactome extracts. GO is CC BY 4.0, so attribution and a licence note are needed for any fixture taken from it.
+- [ ] Choose how the molecule should determine efficacy and toxicity (a validated structure-activity model). Until then the bridge validates the molecule but does not affect the gains.
 - [ ] Set the security contact in `SECURITY.md`.
 - [ ] Commit the work. Nothing has been committed; the tree is in the working directory.

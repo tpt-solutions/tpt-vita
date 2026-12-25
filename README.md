@@ -120,9 +120,11 @@ with `{"error": "..."}`.
 
 ## Status
 
-See [todo.md](todo.md) for the plan and what is done. The prover's model
-constants are placeholders (see `crates/tpt-vita-runtime/src/pipeline.rs`).
-They are not measured pharmacology.
+See [todo.md](todo.md) for the plan and what is done. The default pharmacology
+values (`PharmacologyProfile` in `crates/tpt-vita-runtime/src/pipeline.rs`) are
+placeholders, not measured pharmacology. Each request can override them with a
+`pharmacology` object, and the CLI accepts `--pharmacology FILE`. Toxicity in the
+model is hERG blockade caused by metabolite Y.
 
 ## Licence
 
