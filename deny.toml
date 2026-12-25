@@ -1,0 +1,52 @@
+# cargo-deny policy for tpt-vita. See docs/LICENSING.md for the rationale.
+#
+# Run: cargo deny check licenses
+#
+# Dependencies that are dual-licensed (e.g. "MIT OR Apache-2.0") are accepted
+# because cargo-deny lets the MIT alternative satisfy the expression. Apache-2.0
+# alone is never in the allow-list, so Apache-only crates fail the check.
+
+[graph]
+all-features = true
+no-default-features = false
+
+[licenses]
+version = 2
+confidence-threshold = 0.93
+
+allow = [
+    "MIT",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Unlicense",
+    # Permissive, notice-only Unicode data licenses. Decided; see todo.md.
+    "Unicode-3.0",
+    "Unicode-DFS-2016",
+]
+
+# Copyleft licenses (GPL, LGPL, AGPL, MPL) are never in the allow-list, so they
+# fail the check automatically. cargo-deny v2 has no separate deny list.
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+highlight = "all"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+
+[advisories]
+version = 2
+yanked = "deny"
+ignore = [
+    # quick-xml (via oxigraph -> oxrdfxml). Both are denial-of-service issues in
+    # the RDF/XML and XML namespace handling. tpt-vita only loads Turtle
+    # (OntologyStore::load_turtle), so the affected parser is never invoked.
+    # Remove these entries once oxigraph ships a release that moves to
+    # quick-xml >= 0.41 (see docs/LICENSING.md, "Known exceptions").
+    { id = "RUSTSEC-2026-0194", reason = "quick-xml RDF/XML parser; tpt-vita only parses Turtle" },
+    { id = "RUSTSEC-2026-0195", reason = "quick-xml NsReader namespace allocation; RDF/XML only, not reachable" },
+]
