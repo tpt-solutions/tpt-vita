@@ -1,5 +1,5 @@
 Design Specification: tpt-vita
-Version: 0.4.0 (Unified Crate Naming Draft)
+Version: 0.5.0 (Unified Crate Naming Draft; Storm removed, gRPC replaced by HTTP+JSON)
 Status: Conceptual Architecture
 Domain: Formal Verification, Computational Biology, AI Safety, Personalized Medicine
 1. Licensing Policy: "Pure MIT" Mandate
@@ -20,7 +20,7 @@ tpt-vita/
 │   ├── tpt-vita-prover/       # Core SMT & Probabilistic verification engine
 │   ├── tpt-vita-causal/       # Causal inference and do-calculus engine
 │   ├── tpt-vita-bridge/       # Neuro-symbolic interface (SynthBridge for AI)
-│   └── tpt-vita-runtime/      # CLI, gRPC server, and orchestration
+│   └── tpt-vita-runtime/      # CLI, HTTP API, and orchestration
 
 Crate Breakdown & Responsibilities
 1. tpt-vita-core (The Foundation)
@@ -30,7 +30,7 @@ Dependencies: None (or strictly serde, thiserror - both MIT).
 2. tpt-vita-ontology (The BioAxiom Substrate)
 Purpose: Ingests standardized biological ontologies (Gene Ontology, Reactome) and translates them into formal logical rules.
 Function: Converts biological "knowledge" into machine-checkable axioms (e.g., Axiom: Inhibits(KinaseA, PathwayB)).
-Dependencies: oxigraph (MIT/Apache -> MIT) for RDF/SPARQL querying.
+Dependencies: oxigraph (MIT OR Apache-2.0, elected MIT; built with default-features = false so RocksDB is not pulled in) for RDF/SPARQL querying.
 3. tpt-vita-twin (The Digital Twin Engine)
 Purpose: Compiles a specific patient’s multi-omic data (genomics, proteomics, microbiome) into a verifiable, patient-specific state machine.
 Function: Instantiates the abstract axioms from tpt-vita-ontology with concrete patient parameters (e.g., PatientX.CYP2D6 = PoorMetabolizer).
@@ -38,18 +38,18 @@ Dependencies: noodles (MIT) for genomic data parsing (VCF/FASTA).
 4. tpt-vita-prover (The Core Verification Engine)
 Purpose: The mathematical heart of tpt-vita. It takes the patient state machine and an AI-generated intervention, and attempts to mathematically prove safety and efficacy.
 Function: Translates biological constraints into SMT (Satisfiability Modulo Theories) formulas and probabilistic model checking queries.
-Dependencies: z3 (MIT) for SMT solving; storm (BSD-3) for probabilistic model checking.
+Dependencies: z3 (MIT) for SMT solving; a pure-Rust bounded Markov-chain checker written in-house (replaces Storm, which is GPL-3.0 and cannot be used); ed25519-dalek (BSD-3-Clause) for certificate signing.
 5. tpt-vita-causal (The Causal Inference Engine)
 Purpose: Ensures the AI is reasoning about causation, not just correlation.
 Function: Implements Judea Pearl’s do-calculus. It verifies that the proposed intervention causes the desired outcome through a mathematically isolated pathway, ruling out confounding variables.
-Dependencies: Pure Rust implementation of causal graph algorithms (MIT).
+Dependencies: petgraph 0.7 (MIT OR Apache-2.0, elected MIT) for causal graph algorithms.
 6. tpt-vita-bridge (The Neuro-Symbolic SynthBridge)
 Purpose: The API layer where external generative AI models (LLMs, diffusion models) submit their hypotheses.
 Function: Translates raw AI outputs (SMILES strings, amino acid sequences, dosage vectors) into the formal logical representations required by tpt-vita-prover.
-Dependencies: candle-core (MIT/Apache -> MIT) for lightweight, pure-Rust tensor operations to interface with ML models.
+Dependencies: none for the MVP. candle-core was evaluated and rejected: its tree includes Apache-2.0-only crates (safetensors, tokenizers). Any future tensor library must pass cargo-deny first.
 7. tpt-vita-runtime (Execution & Orchestration)
-Purpose: The user-facing entry point. Provides a CLI for researchers and a gRPC server for integration into hospital EHR (Electronic Health Record) systems.
-Dependencies: tonic (MIT) for gRPC, clap (MIT/Apache -> MIT) for CLI.
+Purpose: The user-facing entry point. Provides a CLI for researchers and an HTTP + JSON API for integration into hospital EHR (Electronic Health Record) systems.
+Dependencies: hyper 1.x (MIT) for the HTTP API, clap (MIT OR Apache-2.0, elected MIT) for CLI. gRPC (tonic) was dropped because it pulls in prost (Apache-2.0 only). axum was dropped because its sync_wrapper dependency is Apache-2.0 only.
 3. Dependency Graph & Licensing Verification
 Here is the verified dependency tree for the tpt-vita workspace, ensuring 100% compliance with the "Pure MIT / No Apache-Only" mandate.
 Crate
@@ -65,24 +65,24 @@ tpt-vita-twin
 noodles
 MIT
 tpt-vita-prover
-z3 (Rust bindings), storm
-MIT (Z3) / BSD-3 (Storm)
+z3 (Rust bindings); in-house Markov-chain checker; ed25519-dalek
+MIT (Z3); BSD-3-Clause (ed25519-dalek)
 tpt-vita-causal
 petgraph
 MIT/Apache (Elected MIT)
 tpt-vita-bridge
-candle-core
-MIT (Dual MIT/Apache, elected MIT)
+none (candle-core rejected)
+n/a
 tpt-vita-runtime
-tonic, clap, tokio
-MIT (All dual-licensed, elected MIT)
+hyper, clap, tokio
+MIT (hyper, tokio); MIT OR Apache-2.0, elected MIT (clap)
 Note: By explicitly electing the MIT license in our Cargo.toml for dual-licensed crates, the resulting tpt-vita binary and source tree remain 100% pure MIT.
 4. Execution Workflow (Crate Interaction)
-Hypothesis Ingestion (tpt-vita-bridge): An external AI model generates a novel drug structure (SMILES) and submits it via the gRPC API. tpt-vita-bridge translates this into a formal molecular graph.
+Hypothesis Ingestion (tpt-vita-bridge): An external AI model generates a novel drug structure (SMILES) and submits it via the HTTP API. tpt-vita-bridge translates this into a formal molecular graph.
 State Compilation (tpt-vita-twin): The system loads the patient's genomic data. tpt-vita-twin compiles this into a formal state machine, noting a specific genetic mutation.
 Axiom Loading (tpt-vita-ontology): The system loads the relevant biochemical rules (e.g., metabolic pathways, receptor binding affinities) from the formalized ontology.
 Causal Verification (tpt-vita-causal): Before checking raw safety, tpt-vita-causal verifies that the drug's mechanism of action is causally linked to the disease pathway, not just statistically correlated.
-Formal Proof (tpt-vita-prover): tpt-vita-prover takes the compiled state, the axioms, and the drug model. It queries Z3 and Storm to prove:
+Formal Proof (tpt-vita-prover): tpt-vita-prover takes the compiled state, the axioms, and the drug model. It queries Z3 and the bounded Markov-chain checker to prove:
 Theorem: Efficacy > 0.85 AND Toxicity < 0.01 across all possible biological states.
 Output:
 Success: Returns a cryptographic ProofCertificate.
