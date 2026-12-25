@@ -1,0 +1,14 @@
+# Synthetic ontology fixture for tests. Not an extract of the Gene Ontology.
+# Vocabulary: tpt-vita relation predicates (tv:) and BFO part-of (obo:).
+@prefix tv:  <https://tpt-vita.example/onto#> .
+@prefix obo: <http://purl.obolibrary.org/obo/> .
+
+tv:KinaseA   a tv:Protein ;
+             tv:inhibits    tv:PathwayB ;
+             tv:binds       tv:MetaboliteY .
+
+tv:KinaseC   a tv:Protein ;
+             tv:activates   tv:PathwayB .
+
+tv:CYP2D6    a tv:Gene ;
+             tv:metabolizes tv:MetaboliteY .

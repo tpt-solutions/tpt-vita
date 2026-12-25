@@ -1,0 +1,10 @@
+# Synthetic pathway fixture for tests. Not an extract of Reactome.
+# Note: KinaseA inhibits PathwayB is repeated here on purpose, to test de-duplication.
+@prefix tv:  <https://tpt-vita.example/onto#> .
+@prefix obo: <http://purl.obolibrary.org/obo/> .
+
+tv:PathwayB  obo:BFO_0000050 tv:SignallingNetwork .
+
+tv:KinaseA   tv:inhibits tv:PathwayB .
+
+_:anon       tv:inhibits tv:PathwayB .
