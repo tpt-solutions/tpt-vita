@@ -11,8 +11,8 @@ use crate::error::CausalError;
 /// is a direct cause of `b`.
 #[derive(Debug, Clone, Default)]
 pub struct CausalGraph {
-    graph: DiGraph<String, ()>,
-    index: BTreeMap<String, NodeIndex>,
+    pub(crate) graph: DiGraph<String, ()>,
+    pub(crate) index: BTreeMap<String, NodeIndex>,
 }
 
 /// Confounding of an exposure `x` and outcome `y`.
@@ -119,14 +119,14 @@ impl CausalGraph {
         })
     }
 
-    fn node(&self, name: &str) -> Result<NodeIndex, CausalError> {
+    pub(crate) fn node(&self, name: &str) -> Result<NodeIndex, CausalError> {
         self.index
             .get(name)
             .copied()
             .ok_or_else(|| CausalError::UnknownVariable(name.to_string()))
     }
 
-    fn reach(&self, start: NodeIndex, backwards: bool) -> BTreeSet<String> {
+    pub(crate) fn reach(&self, start: NodeIndex, backwards: bool) -> BTreeSet<String> {
         let mut out = BTreeSet::new();
         if backwards {
             let rev = Reversed(&self.graph);

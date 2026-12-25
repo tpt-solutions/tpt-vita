@@ -5,10 +5,11 @@
 //! `X`), and finds the common causes (confounders) of an exposure and an
 //! outcome.
 //!
-//! This is the graph-level part of do-calculus. It does not estimate effect
-//! sizes from data, and it does not implement the full rules 1-3 of
-//! do-calculus. Those are left for later work.
+//! Also provides d-separation and the three rules of do-calculus, as graph
+//! conditions (see `calculus`). It does not estimate effect
+//! sizes from data.
 
+mod calculus;
 mod error;
 mod graph;
 

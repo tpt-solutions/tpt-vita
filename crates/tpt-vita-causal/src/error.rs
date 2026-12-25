@@ -7,4 +7,9 @@ pub enum CausalError {
 
     #[error("unknown variable: {0}")]
     UnknownVariable(String),
+
+    #[error(
+        "variable {0} appears in more than one of the query sets (X, Y, Z, W must be disjoint)"
+    )]
+    OverlappingSets(String),
 }
