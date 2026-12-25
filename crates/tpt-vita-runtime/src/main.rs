@@ -6,7 +6,7 @@
 //!     --ontology go.ttl [--ontology reactome.ttl] [--patient-id ID] [--format text|json]
 //! tpt-vita hypothesis check --smiles SMILES --dosage "0.9, 1.1" \
 //!     --vcf patient.vcf --fasta reference.fa --ontology go.ttl \
-//!     [--sequence AA...] [--exposure X --outcome Y] [--signing-key seed.bin] [--format text|json]
+//!     [--sequence AA...] [--exposure X --outcome Y] [--pharmacology params.json] [--signing-key seed.bin] [--format text|json]
 //! tpt-vita serve [--addr 127.0.0.1:8080] [--signing-key seed.bin]
 //! ```
 //!
@@ -123,6 +123,9 @@ enum HypothesisAction {
         exposure: Option<String>,
         #[arg(long)]
         outcome: Option<String>,
+        /// JSON file with pharmacology overrides (see PharmacologyProfile). Omitted fields use defaults.
+        #[arg(long)]
+        pharmacology: Option<PathBuf>,
         #[arg(long)]
         signing_key: Option<PathBuf>,
         #[arg(long, value_enum, default_value_t = Format::Text)]
@@ -165,11 +168,13 @@ async fn main() -> ExitCode {
                     patient_id,
                     exposure,
                     outcome,
+                    pharmacology,
                     signing_key,
                     format,
                 },
         } => hypothesis_check(
             HypothesisInputs {
+                pharmacology,
                 smiles,
                 dosage,
                 sequence,
@@ -260,6 +265,7 @@ fn twin_compile(
 }
 
 struct HypothesisInputs {
+    pharmacology: Option<PathBuf>,
     smiles: String,
     dosage: String,
     sequence: Option<String>,
@@ -294,6 +300,11 @@ fn hypothesis_check(
             .collect::<Result<_, _>>()?,
         exposure: inputs.exposure,
         outcome: inputs.outcome,
+        pharmacology: match &inputs.pharmacology {
+            Some(path) => serde_json::from_str(&read_text(path)?)
+                .map_err(|e| format!("{}: {e}", path.display()))?,
+            None => Default::default(),
+        },
     };
     let seed = signing_key.map(read_seed).transpose()?;
     let result = run_hypothesis(&request, seed.as_ref().map(|s| s.as_slice()))?;

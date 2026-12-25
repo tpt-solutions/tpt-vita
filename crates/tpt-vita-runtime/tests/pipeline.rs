@@ -1,7 +1,9 @@
 //! Pipeline tests: AI hypothesis + patient + ontology in, proof or counterexample out.
 
 use tpt_vita_bridge::Hypothesis;
-use tpt_vita_runtime::pipeline::{run_hypothesis, HypothesisRequest, Outcome, PatientInput};
+use tpt_vita_runtime::pipeline::{
+    run_hypothesis, HypothesisRequest, Outcome, PatientInput, PharmacologyProfile,
+};
 
 const GO: &str = include_str!("../../tpt-vita-ontology/fixtures/go_sample.ttl");
 const POOR_VCF: &str = include_str!("../../tpt-vita-twin/fixtures/patient_x.vcf");
@@ -25,6 +27,7 @@ fn request(vcf: &str) -> HypothesisRequest {
         ontology: vec![GO.into()],
         exposure: None,
         outcome: None,
+        pharmacology: Default::default(),
     }
 }
 
@@ -100,4 +103,41 @@ fn reference_mismatch_is_reported_before_modelling() {
     req.patient.vcf = NORMAL_VCF.replace("chr_synthetic\t13\t.\tG", "chr_synthetic\t13\t.\tT");
     let err = run_hypothesis(&req, None).unwrap_err();
     assert!(err.contains("does not match"), "{err}");
+}
+
+#[test]
+fn pharmacology_overrides_change_the_verdict_and_are_reported() {
+    // A weaker drug (lower efficacy gain) cannot reach Efficacy > 0.85.
+    let mut req = request(NORMAL_VCF);
+    req.pharmacology = PharmacologyProfile {
+        efficacy_gain: 0.2,
+        ..Default::default()
+    };
+    let result = run_hypothesis(&req, None).unwrap();
+    assert!(matches!(result.outcome, Outcome::Refuted { .. }));
+    assert_eq!(result.pharmacology.efficacy_gain, 0.2);
+    assert_eq!(result.pharmacology.horizon, 24);
+}
+
+#[test]
+fn default_pharmacology_is_reported_in_the_result() {
+    let result = run_hypothesis(&request(NORMAL_VCF), None).unwrap();
+    assert_eq!(result.pharmacology, PharmacologyProfile::default());
+}
+
+#[test]
+fn pharmacology_rejects_unknown_fields() {
+    let json = r#"{"efficacy_gain": 0.5, "toxicity_gain": 0.001}"#;
+    assert!(serde_json::from_str::<PharmacologyProfile>(json).is_err());
+}
+
+#[test]
+fn out_of_range_pharmacology_is_a_user_error() {
+    let mut req = request(NORMAL_VCF);
+    req.pharmacology = PharmacologyProfile {
+        elimination: 1.5,
+        ..Default::default()
+    };
+    let err = run_hypothesis(&req, None).unwrap_err();
+    assert!(err.contains("1.5"), "{err}");
 }

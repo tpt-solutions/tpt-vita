@@ -12,16 +12,40 @@ use tpt_vita_ontology::OntologyStore;
 use tpt_vita_prover::{prove_linear, Interval, LinearModel, Theorem, Verdict};
 use tpt_vita_twin::{compile, parse_vcf, PatientProfile, ReferenceGenome, TwinStateMachine};
 
-/// Synthetic pharmacology constants for the metabolism model.
+/// Pharmacology inputs for the metabolism model, supplied per hypothesis.
 ///
-/// These are placeholders for research test models only. They are not
-/// measured values and must not be used for clinical decisions.
-pub const HORIZON_HOURS: usize = 24;
-pub const ELIMINATION: f64 = 0.5;
-pub const CLEARANCE: f64 = 0.1;
-pub const CONVERSION: f64 = 0.5;
-pub const EFFICACY_GAIN: f64 = 0.5;
-pub const TOXICITY_GAIN: f64 = 0.001;
+/// The defaults are synthetic placeholders for research test models. They are
+/// not measured values and must not be used for clinical decisions. A caller
+/// with a validated model for a candidate should supply its own values in the
+/// request's `pharmacology` field.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct PharmacologyProfile {
+    pub horizon: usize,
+    /// Fraction of the parent drug removed per hourly step.
+    pub elimination: f64,
+    /// Base fraction of the metabolite cleared per step, before enzyme activity.
+    pub clearance: f64,
+    /// Fraction of eliminated drug converted to metabolite Y.
+    pub conversion: f64,
+    /// Efficacy per unit of drug at the final step.
+    pub efficacy_gain: f64,
+    /// hERG blockade per unit of metabolite Y at the final step (toxicity).
+    pub herg_gain: f64,
+}
+
+impl Default for PharmacologyProfile {
+    fn default() -> Self {
+        PharmacologyProfile {
+            horizon: 24,
+            elimination: 0.5,
+            clearance: 0.1,
+            conversion: 0.5,
+            efficacy_gain: 0.5,
+            herg_gain: 0.001,
+        }
+    }
+}
 
 /// A patient's genomic inputs as text.
 #[derive(Debug, Clone, Deserialize)]
@@ -45,6 +69,9 @@ pub struct HypothesisRequest {
     pub exposure: Option<String>,
     #[serde(default)]
     pub outcome: Option<String>,
+    /// Pharmacology for this candidate. Omit to use the synthetic defaults.
+    #[serde(default)]
+    pub pharmacology: PharmacologyProfile,
 }
 
 /// Summary of the molecule and sequence the AI submitted.
@@ -83,6 +110,8 @@ pub struct HypothesisResult {
     pub activity: f64,
     pub causal: Option<CausalSummary>,
     pub theorem: String,
+    /// The pharmacology the model was built from, so results are reproducible.
+    pub pharmacology: PharmacologyProfile,
     pub outcome: Outcome,
 }
 
@@ -155,14 +184,15 @@ pub fn run_hypothesis(
                 .to_string()
         })?;
     let activity = link.rate_factor;
+    let pharm = &request.pharmacology;
     let model = LinearModel {
-        horizon: HORIZON_HOURS,
-        elimination: ELIMINATION,
-        clearance: CLEARANCE,
+        horizon: pharm.horizon,
+        elimination: pharm.elimination,
+        clearance: pharm.clearance,
         activity,
-        conversion: CONVERSION,
-        efficacy_gain: EFFICACY_GAIN,
-        toxicity_gain: TOXICITY_GAIN,
+        conversion: pharm.conversion,
+        efficacy_gain: pharm.efficacy_gain,
+        herg_gain: pharm.herg_gain,
         dose: input.dose,
         initial_metabolite: Interval::new(0.0, 0.0).map_err(|e| e.to_string())?,
     };
@@ -179,6 +209,7 @@ pub fn run_hypothesis(
         activity,
         causal,
         theorem: theorem.to_string(),
+        pharmacology: pharm.clone(),
         state_machine,
         outcome,
     })
