@@ -1,0 +1,94 @@
+Design Specification: tpt-vita
+Version: 0.4.0 (Unified Crate Naming Draft)
+Status: Conceptual Architecture
+Domain: Formal Verification, Computational Biology, AI Safety, Personalized Medicine
+1. Licensing Policy: "Pure MIT" Mandate
+To ensure tpt-vita can be used in any clinical, academic, or commercial environment without legal friction, we enforce a strict dependency policy:
+Allowed: MIT, BSD, ISC, Unlicense, Public Domain, Unicode-3.0, Unicode-DFS-2016.
+Allowed (Conditional): Dual-licensed (e.g., MIT/Apache-2.0). We explicitly elect the MIT license for these dependencies.
+Banned: Apache-2.0 only (e.g., Lean 4, F*, TensorFlow, Swift).
+Banned: Copyleft (GPL, LGPL, AGPL, MPL).
+2. Crate Design (Modular Architecture)
+tpt-vita is structured as a Rust workspace. This modular "crate" design ensures separation of concerns, allowing the formal logic engine, the biological ontologies, and the AI interfaces to evolve independently.
+Workspace Structure
+tpt-vita/
+├── Cargo.toml                 # Workspace root
+├── crates/
+│   ├── tpt-vita-core/         # Foundational types, traits, and biological axioms
+│   ├── tpt-vita-ontology/     # BioAxiom Substrate (Parses OWL/RDF, builds rules)
+│   ├── tpt-vita-twin/         # TwinState Engine (Compiles patient data to state machines)
+│   ├── tpt-vita-prover/       # Core SMT & Probabilistic verification engine
+│   ├── tpt-vita-causal/       # Causal inference and do-calculus engine
+│   ├── tpt-vita-bridge/       # Neuro-symbolic interface (SynthBridge for AI)
+│   └── tpt-vita-runtime/      # CLI, gRPC server, and orchestration
+
+Crate Breakdown & Responsibilities
+1. tpt-vita-core (The Foundation)
+Purpose: Defines the fundamental data structures, traits, and error types used across the entire workspace. Contains the formal definitions of biological entities (Proteins, Genes, Metabolites).
+Key Types: BioEntity, Axiom, ProofCertificate, CounterexampleTrace.
+Dependencies: None (or strictly serde, thiserror - both MIT).
+2. tpt-vita-ontology (The BioAxiom Substrate)
+Purpose: Ingests standardized biological ontologies (Gene Ontology, Reactome) and translates them into formal logical rules.
+Function: Converts biological "knowledge" into machine-checkable axioms (e.g., Axiom: Inhibits(KinaseA, PathwayB)).
+Dependencies: oxigraph (MIT/Apache -> MIT) for RDF/SPARQL querying.
+3. tpt-vita-twin (The Digital Twin Engine)
+Purpose: Compiles a specific patient’s multi-omic data (genomics, proteomics, microbiome) into a verifiable, patient-specific state machine.
+Function: Instantiates the abstract axioms from tpt-vita-ontology with concrete patient parameters (e.g., PatientX.CYP2D6 = PoorMetabolizer).
+Dependencies: noodles (MIT) for genomic data parsing (VCF/FASTA).
+4. tpt-vita-prover (The Core Verification Engine)
+Purpose: The mathematical heart of tpt-vita. It takes the patient state machine and an AI-generated intervention, and attempts to mathematically prove safety and efficacy.
+Function: Translates biological constraints into SMT (Satisfiability Modulo Theories) formulas and probabilistic model checking queries.
+Dependencies: z3 (MIT) for SMT solving; storm (BSD-3) for probabilistic model checking.
+5. tpt-vita-causal (The Causal Inference Engine)
+Purpose: Ensures the AI is reasoning about causation, not just correlation.
+Function: Implements Judea Pearl’s do-calculus. It verifies that the proposed intervention causes the desired outcome through a mathematically isolated pathway, ruling out confounding variables.
+Dependencies: Pure Rust implementation of causal graph algorithms (MIT).
+6. tpt-vita-bridge (The Neuro-Symbolic SynthBridge)
+Purpose: The API layer where external generative AI models (LLMs, diffusion models) submit their hypotheses.
+Function: Translates raw AI outputs (SMILES strings, amino acid sequences, dosage vectors) into the formal logical representations required by tpt-vita-prover.
+Dependencies: candle-core (MIT/Apache -> MIT) for lightweight, pure-Rust tensor operations to interface with ML models.
+7. tpt-vita-runtime (Execution & Orchestration)
+Purpose: The user-facing entry point. Provides a CLI for researchers and a gRPC server for integration into hospital EHR (Electronic Health Record) systems.
+Dependencies: tonic (MIT) for gRPC, clap (MIT/Apache -> MIT) for CLI.
+3. Dependency Graph & Licensing Verification
+Here is the verified dependency tree for the tpt-vita workspace, ensuring 100% compliance with the "Pure MIT / No Apache-Only" mandate.
+Crate
+Primary External Dependencies
+License Status
+tpt-vita-core
+serde, thiserror
+MIT
+tpt-vita-ontology
+oxigraph
+MIT (Dual MIT/Apache, elected MIT)
+tpt-vita-twin
+noodles
+MIT
+tpt-vita-prover
+z3 (Rust bindings), storm
+MIT (Z3) / BSD-3 (Storm)
+tpt-vita-causal
+petgraph
+MIT/Apache (Elected MIT)
+tpt-vita-bridge
+candle-core
+MIT (Dual MIT/Apache, elected MIT)
+tpt-vita-runtime
+tonic, clap, tokio
+MIT (All dual-licensed, elected MIT)
+Note: By explicitly electing the MIT license in our Cargo.toml for dual-licensed crates, the resulting tpt-vita binary and source tree remain 100% pure MIT.
+4. Execution Workflow (Crate Interaction)
+Hypothesis Ingestion (tpt-vita-bridge): An external AI model generates a novel drug structure (SMILES) and submits it via the gRPC API. tpt-vita-bridge translates this into a formal molecular graph.
+State Compilation (tpt-vita-twin): The system loads the patient's genomic data. tpt-vita-twin compiles this into a formal state machine, noting a specific genetic mutation.
+Axiom Loading (tpt-vita-ontology): The system loads the relevant biochemical rules (e.g., metabolic pathways, receptor binding affinities) from the formalized ontology.
+Causal Verification (tpt-vita-causal): Before checking raw safety, tpt-vita-causal verifies that the drug's mechanism of action is causally linked to the disease pathway, not just statistically correlated.
+Formal Proof (tpt-vita-prover): tpt-vita-prover takes the compiled state, the axioms, and the drug model. It queries Z3 and Storm to prove:
+Theorem: Efficacy > 0.85 AND Toxicity < 0.01 across all possible biological states.
+Output:
+Success: Returns a cryptographic ProofCertificate.
+Failure: Returns a CounterexampleTrace (e.g., "At t=12h, Metabolite Y accumulates due to patient's CYP2D6 mutation, causing hERG blockade"), which is sent back to the AI to redesign the drug.
+5. Why this Design Works
+Unified Naming Convention: The tpt-vita-* prefix makes it instantly clear which modules belong to the ecosystem, preventing namespace collisions and making dependency management in Cargo.toml highly readable.
+The "Crate" Advantage: By breaking the system into distinct Rust crates, a bioinformatician can work on tpt-vita-ontology without touching the complex SMT logic in tpt-vita-prover. It enforces strict boundaries and makes the codebase highly maintainable.
+The Licensing Advantage: By leveraging Rust's dual-license and carefully selecting MIT/BSD dependencies, we avoid the "Apache-only" trap. This means tpt-vita can be embedded in proprietary hospital software, open-source academic projects, or commercial biotech platforms without a single Apache licensing headache.
+The Verification Advantage: Separating the causal engine (tpt-vita-causal) from the formal engine (tpt-vita-prover) ensures that we don't just prove a drug is "safe" in a vacuum; we prove it is safe because of a verified causal mechanism, which is the absolute gold standard for personalized medicine.
